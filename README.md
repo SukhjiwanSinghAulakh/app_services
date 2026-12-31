@@ -1,4 +1,5 @@
-# 🚀 Azure Linux App Services – React Frontend & Python Backend
+
+# 🚀 Azure App Services Terraform Module
 
 ![Azure](https://img.shields.io/badge/Cloud-Microsoft%20Azure-0078D4?logo=microsoftazure&logoColor=white)
 ![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC?logo=terraform&logoColor=white)
@@ -6,89 +7,128 @@
 ![Python](https://img.shields.io/badge/Backend-Python%203.12-3776AB?logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/OS-Linux-FCC624?logo=linux&logoColor=black)
 ![HTTPS](https://img.shields.io/badge/Security-HTTPS%20Enabled-success)
+![Azure](https://img.shields.io/badge/Azure-App%20Services-0078D4?logo=microsoftazure&logoColor=white)
+![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC?logo=terraform&logoColor=white)
+![Linux](https://img.shields.io/badge/OS-Linux-FCC624?logo=linux&logoColor=black)
+![Windows](https://img.shields.io/badge/OS-Windows-0078D6?logo=windows&logoColor=white)
 
 ## 📌 Overview
 
-This Terraform configuration deploys two Azure Linux Web Apps using an **existing Linux App Service Plan**.
+This repository contains a reusable Terraform module to provision **Azure Linux and Windows App Services** using an existing Azure App Service Plan.
 
-- ⚛️ **React Frontend:** Hosts the React application using Node.js 22 LTS.
-- 🐍 **Python Backend:** Hosts the Python application using Python 3.12.
-- 🔗 **Shared App Service Plan:** Both applications use the existing Linux App Service Plan named `linux`.
-- 🔒 **Security:** HTTPS-only access, TLS 1.2 minimum, HTTP/2 enabled, and public network access disabled.
+The module supports multiple App Services through `for_each`, allowing you to deploy and manage multiple applications using a single module.
+
+### ✨ Key Features
+
+- 🐧 Create Linux Web Apps using `azurerm_linux_web_app`.
+- 🪟 Create Windows Web Apps using `azurerm_windows_web_app`.
+- 🔁 Deploy multiple App Services using `for_each`.
+- 🔗 Reuse existing Linux or Windows App Service Plans.
+- ⚛️ Support Node.js application stack.
+- 🐍 Support Python application stack.
+- 💻 Support .NET, Java and PHP application stack configuration for Linux.
+- 🔒 HTTPS-only configuration.
+- 🛡️ Configurable public network access.
+- 🔐 Minimum TLS version configuration.
+- ⚡ HTTP/2 and Always On configuration.
+- 🏷️ Custom resource tags.
+- 📤 Outputs for App Service IDs and default hostnames.
 
 ## 🏗️ Architecture
 
 ```text
-                 Azure Cloud
-                      |
-              Resource Group
-                dev-rg-india
-                      |
-          Existing Linux App Service Plan
-                   (linux)
-                      |
-              +-------+-------+
-              |               |
-              v               v
-       React Frontend    Python Backend
-       dev-react-        dev-python-
-       frontend          backend
-              |               |
-          Node.js 22       Python 3.12
-              |               |
-              +-------+-------+
-                      |
-              HTTPS / TLS 1.2
-                      
-       Public Network Access: Disabled
+                 Azure Subscription
+                         |
+                   Resource Group
+                         |
+                Existing App Service Plan
+                         |
+                 Terraform Module
+                   app_services
+                         |
+              +----------+----------+
+              |                     |
+              v                     v
+        Linux Web Apps        Windows Web Apps
+              |                     |
+        Application Stack     Windows Web App
+              |                     |
+        +-----+------+              |
+        |     |      |              |
+      Node  Python  .NET          HTTPS
+        |
+      HTTPS
 ```
 
-## ⚙️ Application Configuration
+## 📂 Repository Structure
 
-| Configuration | React Frontend | Python Backend |
-|---|---|---|
-| App Service Name | `dev-react-frontend` | `dev-python-backend` |
-| Resource Group | `dev-rg-india` | `dev-rg-india` |
-| Location | West US 3 | West US 3 |
-| OS | Linux | Linux |
-| App Service Plan | Existing `linux` | Existing `linux` |
-| Runtime | Node.js 22 LTS | Python 3.12 |
-| HTTPS Only | Enabled | Enabled |
-| Public Network Access | Disabled | Disabled |
-| Minimum TLS | 1.2 | 1.2 |
-| HTTP/2 | Enabled | Enabled |
-| Always On | Enabled | Enabled |
+```text
+app_services/
+│
+├── main.tf
+├── data.tf
+├── variable.tf
+├── output.tf
+├── README.md
+└── .gitignore
+```
 
-## 🔐 Security Features
+| File | Description |
+|---|---|
+| `main.tf` | Creates Linux and Windows App Services. |
+| `data.tf` | Reads existing App Service Plans and Resource Groups. |
+| `variable.tf` | Defines App Service configuration variables. |
+| `output.tf` | Exports App Service IDs and default hostnames. |
 
-- 🔒 HTTPS-only communication.
-- 🛡️ Minimum TLS version 1.2.
-- 🚫 Public network access disabled on both Web Apps.
-- ⚡ HTTP/2 enabled.
-- 🔄 Always On enabled.
-- 🏷️ Environment and application-specific resource tags.
+## 🔗 Module Source
 
-**Note:** Since public network access is disabled, applications require an appropriate private connectivity solution, such as Private Endpoint, Private DNS, and VNet connectivity, for private access.
+Use this GitHub repository directly in your Terraform configuration.
 
-## 📂 Terraform Configuration
+```hcl
+module "App_Service" {
+  source = "git::https://github.com/SukhjiwanSinghAulakh/app_services.git"
 
-The configuration uses the existing App Service Plan instead of creating a new plan.
+  app_services = var.app_services
+}
+```
+
+## ⚙️ Input Configuration
+
+The module accepts a map of App Service configurations.
+
+| Variable | Description |
+|---|---|
+| `name` | App Service name. |
+| `resource_group_name` | Existing Resource Group name. |
+| `location` | Azure deployment region. |
+| `app_service_plan_name` | Existing App Service Plan name. |
+| `os_type` | Linux or Windows. |
+| `https_only` | Enable HTTPS-only access. |
+| `public_network_access_enabled` | Enable or disable public network access. |
+| `site_config` | Application and runtime configuration. |
+| `app_settings` | Application environment settings. |
+| `tags` | Resource tags. |
+
+### 🐧 Linux App Service – React Frontend
 
 ```hcl
 app_services = {
 
   frontend = {
+
     name                = "dev-react-frontend"
     resource_group_name = "dev-rg-india"
     location            = "West US 3"
 
     app_service_plan_name = "linux"
-    os_type               = "Linux"
+
+    os_type = "Linux"
 
     https_only                    = true
     public_network_access_enabled = false
 
     site_config = {
+
       always_on           = true
       minimum_tls_version = "1.2"
       http2_enabled       = true
@@ -106,19 +146,29 @@ app_services = {
       technology  = "react"
     }
   }
+}
+```
+
+### 🐍 Linux App Service – Python Backend
+
+```hcl
+app_services = {
 
   backend = {
+
     name                = "dev-python-backend"
     resource_group_name = "dev-rg-india"
     location            = "West US 3"
 
     app_service_plan_name = "linux"
-    os_type               = "Linux"
+
+    os_type = "Linux"
 
     https_only                    = true
     public_network_access_enabled = false
 
     site_config = {
+
       always_on           = true
       minimum_tls_version = "1.2"
       http2_enabled       = true
@@ -142,26 +192,67 @@ app_services = {
 }
 ```
 
+## 🔐 Security Configuration
+
+| Security Feature | Configuration |
+|---|---|
+| HTTPS Only | Configurable |
+| Minimum TLS | TLS 1.2 by default |
+| Public Network Access | Disabled by default |
+| Always On | Enabled by default |
+| HTTP/2 | Enabled by default |
+| Resource Tags | Customizable |
+
+**Note:** When public network access is disabled, configure Private Endpoint, Private DNS and VNet connectivity if private application access is required.
+
+## 📤 Module Outputs
+
+### Linux App Service IDs
+
+```hcl
+module.App_Service.linux_app_service_ids
+```
+
+### Linux App Service Hostnames
+
+```hcl
+module.App_Service.linux_app_service_default_hostnames
+```
+
+### Windows App Service IDs
+
+```hcl
+module.App_Service.windows_app_service_ids
+```
+
+### Windows App Service Hostnames
+
+```hcl
+module.App_Service.windows_app_service_default_hostnames
+```
+
 ## 📋 Prerequisites
 
-Before deployment, ensure the following:
+Before using this module:
 
 - ☁️ Active Azure Subscription.
 - 🔑 Azure CLI installed and authenticated.
 - 🏗️ Terraform installed.
-- 📦 Existing Resource Group: `dev-rg-india`.
-- 🐧 Existing Linux App Service Plan: `linux`.
-- 🌐 Existing App Service Plan must be in the same region as the Web Apps.
+- 📦 Existing Azure Resource Group.
+- 🌐 Existing App Service Plan.
+- 🔐 Appropriate Azure permissions to create Web Apps and read existing resources.
+
+**Important:** The App Service Plan must be compatible with the Web App's operating system and deployment region.
 
 ## 🚀 Deployment Steps
 
-### 1️⃣ Login to Azure
+### 1️⃣ Azure Login
 
 ```powershell
 az login
 ```
 
-### 2️⃣ Select Azure Subscription
+### 2️⃣ Select Subscription
 
 ```powershell
 az account set --subscription "<SUBSCRIPTION_ID>"
@@ -173,83 +264,62 @@ az account set --subscription "<SUBSCRIPTION_ID>"
 terraform init
 ```
 
-### 4️⃣ Validate Configuration
-
-```powershell
-terraform validate
-```
-
-### 5️⃣ Format Terraform Files
+### 4️⃣ Format Terraform Files
 
 ```powershell
 terraform fmt -recursive
 ```
 
-### 6️⃣ Review Terraform Plan
+### 5️⃣ Validate Configuration
+
+```powershell
+terraform validate
+```
+
+### 6️⃣ Review Deployment Plan
 
 ```powershell
 terraform plan
 ```
 
-### 7️⃣ Deploy Azure App Services
+### 7️⃣ Deploy App Services
 
 ```powershell
 terraform apply
 ```
 
-Review the execution plan before approving deployment.
+## 🔍 Verify Deployment
 
-## 📦 Expected Resources
-
-| Resource | Name | Action |
-|---|---|---|
-| Linux Web App | `dev-react-frontend` | Create |
-| Linux Web App | `dev-python-backend` | Create |
-| Linux App Service Plan | `linux` | Reuse existing |
-
-**Important:** This configuration is intended to reuse the existing App Service Plan. It does not create a new App Service Plan.
-
-## 🔍 Verification
-
-Check deployed Web Apps:
+List deployed Web Apps:
 
 ```powershell
-az webapp list `
-  --resource-group dev-rg-india `
+az webapp list -o table
+```
+
+Check a specific App Service:
+
+```powershell
+az webapp show `
+  --resource-group "<RESOURCE_GROUP_NAME>" `
+  --name "<APP_SERVICE_NAME>" `
   --output table
 ```
 
-Check frontend configuration:
+## 🧹 Resource Management
 
-```powershell
-az webapp show `
-  --resource-group dev-rg-india `
-  --name dev-react-frontend `
-  --query "{Name:name,State:state,Host:defaultHostName,PublicAccess:publicNetworkAccess}" `
-  --output json
-```
-
-Check backend configuration:
-
-```powershell
-az webapp show `
-  --resource-group dev-rg-india `
-  --name dev-python-backend `
-  --query "{Name:name,State:state,Host:defaultHostName,PublicAccess:publicNetworkAccess}" `
-  --output json
-```
-
-## 🧹 Destroy Resources
-
-⚠️ Terraform destroy removes resources managed by the current Terraform configuration. Review the plan carefully before proceeding.
+To review resources that Terraform would destroy:
 
 ```powershell
 terraform plan -destroy
 ```
 
+To destroy resources managed by the current Terraform configuration:
+
 ```powershell
 terraform destroy
 ```
+
+⚠️ Always review the Terraform plan before applying destructive changes.
 
 ## 👨‍💻 Author
 
@@ -261,4 +331,4 @@ Senior DevSecOps Engineer | Azure Cloud | Terraform | Kubernetes | CI/CD
 
 ---
 
-⭐ If you find this repository useful, don't forget to give it a star!
+⭐ If you find this Terraform module useful, please give the repository a star!
